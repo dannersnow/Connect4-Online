@@ -19,9 +19,14 @@
             <h1>Connect 4 <em>Online</em></h1>
           </div>
         </header>
-
         <button id="how-to-play" class="button secondary" type="button">
           How to Play
+        </button>
+        <button id="theme-toggle-lobby" class="button secondary" type="button">
+          Dark Mode
+        </button>
+        <button id="sound-toggle-lobby" class="button secondary" type="button">
+          Sound On
         </button>
         <div class="lobby-grid">
           <div class="panel lobby-card">
@@ -71,6 +76,12 @@
             <button id="how-to-play-game" class="button secondary" type="button">
               How to Play
             </button>
+            <button id="theme-toggle-game" class="button secondary" type="button">
+              Dark Mode
+            </button>
+            <button id="sound-toggle-game" class="button secondary" type="button">
+              Sound On
+            </button>
             <button
               id="leave-game"
               class="icon-button"
@@ -118,6 +129,17 @@
             </div>
           </aside>
         </div>
+        </div>
+        <section class="chat panel">
+          <h2>Game Chat</h2>
+          <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+            <p class="muted">Messages will appear here</p>
+          </div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" maxlength="200" placeholder="Type a message..." autocomplete="off"/>
+            <button class="button primary" type="submit">Send</button>
+          </form>
+        </section>
       </section>
 
       <div
@@ -170,6 +192,19 @@
           </button>
           <button id="return-lobby" class="button link-button" type="button">
             Return to lobby
+          </button>
+        </div>
+      </div>
+
+      <div id="leaderboard-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <p class="eyebrow">Player ranking</p>
+          <h2>Leaderboard</h2>
+          <div id="leaderboard-modal-content" class="leaderboard">
+            <p class="muted">Loading leaderboard...</p>
+          </div>
+          <button id="close-leaderboard" class="button primary" type="button">
+            Close
           </button>
         </div>
       </div>

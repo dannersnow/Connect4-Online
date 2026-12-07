@@ -16,9 +16,18 @@ const playerTwoName = document.querySelector('#player-two-name');
 const turnStatus = document.querySelector('#turn-status');
 const moveCounter = document.querySelector('#move-counter');
 const leaderboard = document.querySelector('#leaderboard');
+const leaderboardModal = document.querySelector('#leaderboard-modal');
+const leaderboardModalContent = document.querySelector('#leaderboard-modal-content');
 const resultTitle = document.querySelector('#result-title');
 const resultSubtitle = document.querySelector('#result-subtitle');
 const resultToken = document.querySelector('#result-token');
+const themeToggleLobby = document.querySelector('#theme-toggle-lobby');
+const themeToggleGame = document.querySelector('#theme-toggle-game');
+const soundToggleLobby = document.querySelector('#sound-toggle-lobby');
+const soundToggleGame = document.querySelector('#sound-toggle-game');
+const chatForm = document.querySelector('#chat-form');
+const chatInput = document.querySelector('#chat-input');
+const chatMessages = document.querySelector('#chat-messages');
 
 const boardCells = Array.from({ length: 42 }, (_, index) => {
   const cell = document.createElement('button');
@@ -51,6 +60,10 @@ let playerName = '';
 let roomCode = '';
 let currentRoom = null;
 let hoveredColumn = null; 
+let soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+let previousMoveCount = 0;
+let previousGameStatus = 'waiting';
+let audioContext = null;
 
 function showToast(message) {
   toast.textContent = message;
@@ -58,6 +71,89 @@ function showToast(message) {
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
+
+function playSound(frequency, duration, type = 'sine') {
+  if (!soundEnabled) return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioContext) {
+      audioContext = new AudioContextClass();
+    }
+    if (audioContext.state === 'suspended') {
+      audioContext.resume().catch(() => {});
+    }
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+    const currentTime = audioContext.currentTime;
+    gainNode.gain.setValueAtTime(0.15, currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(
+      0.01, currentTime + duration
+    );
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      gainNode.disconnect();
+    };
+    
+    oscillator.start(currentTime);
+    oscillator.stop(currentTime + duration);
+  } catch (error) {
+    console.warn('Sound playback failed:', error);
+  }
+}
+
+function playDropSound() {
+  playSound(350, 0.12, 'triangle');
+}
+
+function playWinSound() {
+  playSound(523, 0.15);
+  setTimeout(() => playSound(659, 0.15), 150);
+  setTimeout(() => playSound(784, 0.3), 300);
+}
+
+function playDrawSound() {
+  playSound(300, 0.2);
+  setTimeout(() => playSound(250, 0.3), 200);
+}
+
+function updateTheme(isDarkMode) {
+  document.body.classList.toggle('dark-mode', isDarkMode);
+
+  const buttonText = isDarkMode ? 'Light Mode' : 'Dark Mode';
+
+  themeToggleLobby.textContent = buttonText;
+  themeToggleGame.textContent = buttonText;
+  localStorage.setItem('darkMode', isDarkMode);
+}
+
+function updateSoundButtons() {
+  const buttonText = soundEnabled ? 'Sound On' : 'Sound Off';
+  soundToggleLobby.textContent = buttonText;
+  soundToggleGame.textContent = buttonText;
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem('soundEnabled', soundEnabled);
+  updateSoundButtons();
+}
+
+soundToggleLobby.addEventListener('click', toggleSound);
+soundToggleGame.addEventListener('click', toggleSound);
+
+themeToggleLobby.addEventListener('click', () => {
+  updateTheme(!document.body.classList.contains('dark-mode'));
+});
+
+themeToggleGame.addEventListener('click', () => {
+  updateTheme(!document.body.classList.contains('dark-mode'));
+});
 
 async function api(url, options = {}) {
   const response = await fetch(url, {
@@ -121,6 +217,14 @@ function leaveGame() {
 
 function renderRoom(room) {
   currentRoom = room;
+  if (room.game.moveCount > previousMoveCount) {
+    previousMoveCount = 0;
+  }
+  const newMove = room.game.moveCount > previousMoveCount;
+  const gameEnded = room.game.status !== 'playing' && previousGameStatus === 'playing';
+  const gameWasDraw = room.game.status === 'draw';
+  previousMoveCount = room.game.moveCount;
+  previousGameStatus = room.game.status;
   roomCode = room.code;
   roomCodeDisplay.textContent = room.code;
 
@@ -142,6 +246,17 @@ function renderRoom(room) {
   moveCounter.textContent = `Moves: ${room.game.moveCount}`;
   if (room.game.status !== 'playing') showGameOver(room);
   else gameOver.classList.add('hidden');
+
+  if (newMove) {
+    setTimeout(playDropSound, 0);
+  }
+  if (gameEnded) {
+    if (gameWasDraw) {
+      setTimeout(playDrawSound, 0);
+    } else {
+      setTimeout(playWinSound, 0);
+    }
+  }
 }
 
 function renderBoard(game) {
@@ -178,12 +293,21 @@ function updateHoverPreview(column) {
   ) {
     return;
   }
+  const localPlayer = currentRoom.players.find(
+    (player) => player.name === playerName
+  );
+
+  if (
+    !localPlayer || currentRoom.game.currentPlayer !== localPlayer.playerNumber
+  ) {
+    return;
+  }
 
   for (let row = 5; row >= 0; row -= 1) {
     if (currentRoom.game.board[row][column] === null) {
       const cell = boardCells[row * 7 + column];
       
-      const previewClass = currentRoom.game.currentPlayer === 1
+      const previewClass = localPlayer.playerNumber === 1
         ? 'preview-red'
         : 'preview-yellow';
 
@@ -228,23 +352,32 @@ async function loadLeaderboard() {
     const response = await fetch('/api/leaderboard');
     if (!response.ok) throw new Error('Leaderboard unavailable.');
     const rows = await response.json();
+
     if (!rows.length) {
-      leaderboard.innerHTML = '<p class="muted">No games played yet.</p>';
+      const emptyMessage = '<p class="muted">No games played yet.</p>';
+      leaderboard.innerHTML = emptyMessage;
+      leaderboardModalContent.innerHTML = emptyMessage;
       return;
     }
-    leaderboard.innerHTML = rows
-      .map(
-        (row, index) => `
-      <div class="leaderboard-row">
+
+    const leaderboardHTML = rows.map( (row, index) => 
+      `<div class="leaderboard-row">
         <span class="rank">${index + 1}</span>
         <strong>${escapeHtml(row.name)}</strong>
-        <span>${row.wins} W <small>/ ${row.games} games</small></span>
-      </div>
-    `
-      )
-      .join('');
+        <span>
+          ${row.wins} W 
+          <small style="margin-right: 5px;">${row.losses} L</small>
+          <small style="margin-right: 5px;">${row.draws} D</small>
+          <small>/ ${row.games} games</small>
+        </span>
+      </div>` ).join('');
+
+    leaderboard.innerHTML = leaderboardHTML;
+    leaderboardModalContent.innerHTML = leaderboardHTML;
   } catch (_error) {
-    leaderboard.innerHTML = '<p class="muted">Leaderboard unavailable.</p>';
+    const errorMessage = '<p class="muted">Leaderboard unavailable.</p>';
+    leaderboard.innerHTML = errorMessage;
+    leaderboardModalContent.innerHTML = errorMessage;
   }
 }
 
@@ -264,6 +397,15 @@ document.querySelector('#close-instructions').addEventListener('click', () => {
 });
 document.querySelector('#create-room').addEventListener('click', createRoom);
 document.querySelector('#join-room').addEventListener('click', joinRoom);
+
+chatForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const message = chatInput.value.trim();
+  if (!message) return;
+  socket.emit('send-chat-message', message);
+  chatInput.value = '';
+});
+
 document.querySelector('#leave-game').addEventListener('click', leaveGame);
 document.querySelector('#return-lobby').addEventListener('click', leaveGame);
 document.querySelector('#copy-code').addEventListener('click', async () => {
@@ -275,10 +417,11 @@ document.querySelector('#play-again').addEventListener('click', () => {
   gameOver.classList.add('hidden');
 });
 document.querySelector('#show-leaderboard').addEventListener('click', () => {
-  lobby.classList.remove('hidden');
-  gameScreen.classList.add('hidden');
-  gameOver.classList.add('hidden');
+  leaderboardModal.classList.remove('hidden');
   loadLeaderboard();
+});
+document.querySelector('#close-leaderboard').addEventListener('click', () => {
+  leaderboardModal.classList.add('hidden');
 });
 
 nameInput.addEventListener('keydown', (event) => {
@@ -294,7 +437,19 @@ codeInput.addEventListener('keydown', (event) => {
 socket.on('room-update', renderRoom);
 socket.on('game-start', renderRoom);
 socket.on('game-update', renderRoom);
+socket.on('chat-message', ({ name, message }) => {
+  const messageElement = document.createElement('p');
+  const nameElement = document.createElement('strong');
+  nameElement.textContent = `${name}: `;
+  messageElement.append(nameElement, document.createTextNode(message));
+  chatMessages.querySelector('.muted')?.remove();
+  chatMessages.appendChild(messageElement);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+});
 socket.on('room-error', (message) => showToast(message));
 socket.on('move-error', (message) => showToast(message));
 
 loadLeaderboard();
+
+updateTheme(localStorage.getItem('darkMode') === 'true');
+updateSoundButtons();

@@ -89,6 +89,20 @@ function createSocketHandlers({ io, socket, rooms, stats, getStats }) {
     io.to(roomCode).emit("game-update", publicRoom(room));
   });
 
+  socket.on("send-chat-message", (message) => {
+    const roomCode = socket.data.roomCode;
+    const room = rooms.get(roomCode);
+    if (!room) return;
+    const player = room.players.find((entry) => entry.socketId === socket.id);
+    if (!player) return;
+    const chatMessage = String(message || "").trim().slice(0, 200);
+    if (!chatMessage) return;
+    io.to(roomCode).emit("chat-message", {
+      name: player.name,
+      message: chatMessage
+    });
+  });
+
   socket.on("play-again", () => {
     const roomCode = socket.data.roomCode;
     const room = rooms.get(roomCode);
