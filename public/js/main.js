@@ -33,9 +33,24 @@ const boardCells = Array.from({ length: 42 }, (_, index) => {
   return cell;
 });
 
+boardElement.addEventListener('mouseover', (event) => { 
+  const cell = event.target.closest('.cell');
+
+  if (!cell || !boardElement.contains(cell)) return;
+
+  hoveredColumn = Number(cell.dataset.column);
+  updateHoverPreview(hoveredColumn);
+});
+
+boardElement.addEventListener('mouseleave', () => { 
+  hoveredColumn = null;
+  updateHoverPreview(null);
+});
+
 let playerName = '';
 let roomCode = '';
 let currentRoom = null;
+let hoveredColumn = null; 
 
 function showToast(message) {
   toast.textContent = message;
@@ -145,6 +160,35 @@ function renderBoard(game) {
       if (winningCells.has(`${row}:${column}`)) {
         cell.classList.add('winning');
       }
+    }
+  }
+  updateHoverPreview(hoveredColumn); 
+}
+
+
+function updateHoverPreview(column) { 
+  boardCells.forEach((cell) => {
+    cell.classList.remove('preview-red', 'preview-yellow');
+  });
+
+  if (
+    column === null ||
+     !currentRoom || 
+     currentRoom.game.status !== 'playing'
+  ) {
+    return;
+  }
+
+  for (let row = 5; row >= 0; row -= 1) {
+    if (currentRoom.game.board[row][column] === null) {
+      const cell = boardCells[row * 7 + column];
+      
+      const previewClass = currentRoom.game.currentPlayer === 1
+        ? 'preview-red'
+        : 'preview-yellow';
+
+      cell.classList.add(previewClass);
+      return;
     }
   }
 }
