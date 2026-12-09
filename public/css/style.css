@@ -45,9 +45,11 @@ button {
 
 .brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 18px;
   margin-bottom: 38px;
+  text-align: center;
 }
 
 .logo {
@@ -365,9 +367,6 @@ input:focus {
   box-shadow: inset 0 5px 10px rgba(55, 70, 105, 0.16);
   transition: transform 0.12s, background 0.2s;
 }
-.cell:hover {
-  transform: translateY(-3px);
-}
 .cell.red {
   background: #f15d6d;
   box-shadow: inset 0 -5px 0 rgba(186, 50, 69, 0.18);
@@ -375,6 +374,14 @@ input:focus {
 .cell.yellow {
   background: #f5c84b;
   box-shadow: inset 0 -5px 0 rgba(198, 153, 28, 0.18);
+}
+.cell.preview-red {
+  background: rgba(241, 93, 109, 0.45);
+  box-shadow: inset 0 0 0 3px rgba(241, 93, 109, 0.8);
+}
+.cell.preview-yellow {
+  background: rgba(245, 200, 75, 0.45);
+  box-shadow: inset 0 0 0 3px rgba(245, 200, 75, 0.8);
 }
 .cell.winning {
   box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.72),
@@ -422,6 +429,50 @@ input:focus {
 }
 .token-preview.yellow {
   background: #f5c84b;
+}
+
+.chat-panel {
+  width: min(600px, 100%);
+  margin: 0 auto 40px;
+  padding: 24px;
+  border: 1px solid rgba(189, 199, 215, 0.62);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 12px 30px rbga(74, 92, 126, 0.1);
+}
+.chat-panel h2 {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+}
+.chat-messages {
+  height: 180px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid #e3e8f0;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+.chat-messages p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.chat-messages p:last-child {
+  margin-bottom: 0;
+}
+.chat-messages .muted {
+  margin: 60px 0 0;
+}
+.chat-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+}
+.chat-form button {
+  padding: 0 22px;
 }
 
 .modal {
@@ -541,4 +592,91 @@ input:focus {
     padding: 8px;
     border-radius: 14px;
   }
+}
+
+body.dark-mode {
+  background: #111827;
+  color: #e5e7eb;
+}
+
+body.dark-mode h1 {
+  color: #f3f4f6;
+}
+
+body.dark-mode .panel {
+  background: #1f2937;
+  border-color: #374151;
+}
+
+body.dark-mode label,
+body.dark-mode .leaderboard-row > span:last-child,
+body.dark-mode .room-label strong {
+  color: #d1d5db;
+}
+
+body.dark-mode input {
+  background: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+
+body.dark-mode .button.secondary,
+body.dark-mode .copy-button {
+  background: #374151;
+  color: #c7d2fe;
+}
+
+body.dark-mode .button.secondary:hover,
+body.dark-mode .copy-button:hover {
+  background: #4b5563;
+}
+
+body.dark-mode .game-header {
+  border-color: #374151;
+}
+
+body.dark-mode .room-label,
+body.dark-mode .turn-status,
+body.dark-mode .move-counter,
+body.dark-mode .icon-button {
+  color: #cbd5e1;
+}
+
+body.dark-mode .player.active {
+  background: #1f2937;
+  border-color: #4b5563;
+}
+
+body.dark-mode .icon-button:hover {
+  background: #374151;
+}
+
+body.dark-mode .modal-card {
+  background: #1f2937;
+  color: #f3f4f6;
+}
+
+body.dark-mode .leaderboard-row {
+  border-color: #374151;
+}
+
+body.dark-mode .rank {
+  background: #374151;
+}
+
+body.dark-mode .divider::before,
+body.dark-mode .divider::after {
+  background: #374151;
+}
+body.dark-mode .chat-panel {
+  background: #1f2937;
+  border-color: #374151;
+}
+body.dark-mode .chat-panel h2 {
+  color: #f3f4f6;
+}
+body.dark-mode .chat-messages {
+  background: #111827;
+  border-color: #374151;
+  color: #e5e7eb;
 }
